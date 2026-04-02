@@ -1,0 +1,358 @@
+AKILLI SPORCU KART LİGİ SİMÜLASYONU - PROJE TALİMATI
+
+AMAÇ:
+Python dili ve PyQt arayüzü kullanarak, nesne yönelimli programlama (OOP) prensiplerine uygun şekilde kullanıcı vs bilgisayar arasında oynanan gelişmiş bir sporcu kart ligi simülasyonu geliştir.
+
+---
+
+## GENEL KURALLAR
+
+* Programlama dili: Python
+* Arayüz: PyQt
+* Kod OOP prensiplerine uygun olmalı:
+
+  * Encapsulation
+  * Inheritance
+  * Polymorphism
+  * Abstraction
+  * Interface kullanımı
+* Kod modüler ve okunabilir olmalı
+* Hata kontrolü yapılmalı
+* Veriler dosyadan okunmalı (txt veya csv)
+
+---
+
+## OYUN TANIMI
+
+* Kullanıcı vs bilgisayar oynar
+
+* Toplam 24 kart:
+
+  * 8 Futbolcu
+  * 8 Basketbolcu
+  * 8 Voleybolcu
+
+* Rastgele dağıtım:
+
+  * Kullanıcı: 12 kart
+  * Bilgisayar: 12 kart
+  * Her oyuncuda her branştan en az 4 kart olacak
+
+---
+
+## KART ORTAK ÖZELLİKLERİ
+
+Her kartta:
+
+* sporcuID
+* sporcuAdi
+* sporcuTakim
+* brans
+* enerji
+* maxEnerji
+* seviye (1-3)
+* deneyimPuani
+* ozelYetenek
+* dayaniklilik
+* kartKullanildiMi
+* kazanmaSayisi
+* kaybetmeSayisi
+
+---
+
+## BRANŞ ÖZELLİKLERİ
+
+Futbolcu:
+
+* penalti
+* serbestVurus
+* kaleciKarsiKarsiya
+
+Basketbolcu:
+
+* ikilik
+* ucluk
+* serbestAtis
+
+Voleybolcu:
+
+* servis
+* blok
+* smac
+
+---
+
+## TUR SİSTEMİ
+
+Tur sırası:
+
+1. Futbol
+2. Basketbol
+3. Voleybol
+   (tekrar eder)
+
+Kurallar:
+
+* Sadece o branşa ait kart oynanır
+* Kart yoksa:
+
+  * İki oyuncuda da yoksa: tur atlanır
+  * Sadece birinde yoksa: diğer oyuncu kazanır (hükmen)
+
+---
+
+## ÖZELLİK SEÇİMİ
+
+Zorunlu:
+
+* Sistem rastgele özellik seçer
+
+Opsiyonel:
+
+* Kullanıcı özellik seçebilir
+
+---
+
+## PERFORMANS HESABI
+
+Formül:
+GuncelPuan = TemelOzellik + MoralBonus + OzelYetenekBonus - EnerjiCezasi + SeviyeBonus
+
+ENERJİ CEZASI:
+
+* > 70 → 0
+* 40-70 → %10 düşüş
+* 0-40 → %20 düşüş
+* 0 → kart kullanılamaz
+
+MORAL:
+
+* yüksek → +5
+* çok yüksek → +10
+* düşük → -5
+
+SEVİYE:
+
+* 1 → +0
+* 2 → +5
+* 3 → +10
+
+---
+
+## TUR KAZANMA SİSTEMİ
+
+Sıralı kontrol:
+
+1. Ana özellik karşılaştırılır
+2. Diğer özellikler karşılaştırılır
+3. Özel yetenek
+4. Dayanıklılık
+5. Enerji
+6. Seviye
+7. Hala eşitse → beraberlik
+
+---
+
+## PUAN SİSTEMİ
+
+* Galibiyet: +10
+* Özel yetenekli galibiyet: +15
+* Hükmen: +8
+* Beraberlik: 0
+
+Seri bonusları:
+
+* 3 win: +10
+* 5 win: +20
+
+Ek bonus:
+
+* düşük enerji ile kazanma: +5
+* level up sonrası ilk win: +5
+* clutch player: +5
+
+---
+
+## ENERJİ SİSTEMİ
+
+* Win: -5
+
+* Lose: -10
+
+* Draw: -3
+
+* Yetenek kullanımı: -5
+
+* Enerji 0 → kart oyundan çıkar
+
+* Enerji <20 → "kritik" göster
+
+---
+
+## MORAL SİSTEMİ
+
+* 2 win → +10
+* 3 win → +15
+* 2 lose → -10
+* aynı branş 2 lose → -5 ekstra
+
+Aralık:
+
+* 80-100 yüksek
+* 50-79 normal
+* 0-49 düşük
+
+---
+
+## SEVİYE SİSTEMİ
+
+Deneyim:
+
+* Win: +2
+* Draw: +1
+
+Level up:
+
+* 2 win veya 4 exp → lvl2
+* 4 win veya 8 exp → lvl3
+
+Artış:
+
+* tüm özellikler +5
+* max enerji +10
+* dayanıklılık +5
+
+---
+
+## ÖZEL YETENEKLER (POLYMORPHISM)
+
+* ClutchPlayer → son 3 tur +10
+* Captain → aynı branşa moral +5
+* Legend → 1 kez double
+* Defender → rakip yetenek yarıya
+* Veteran → enerji kaybı %50 az
+* Finisher → düşük enerjide +8
+
+---
+
+## YAPAY ZEKA
+
+Interface:
+KartSecmeStratejisi
+
+Stratejiler:
+
+* Kolay → random
+* Orta → en iyi performans kartı
+
+Bilgisayar kartlarını göster/gizle özelliği olmalı
+
+---
+
+## SINIFLAR
+
+Abstract:
+Sporcu
+Oyuncu
+
+Alt sınıflar:
+Futbolcu
+Basketbolcu
+Voleybolcu
+
+Kullanici
+Bilgisayar
+
+Strateji:
+KartSecmeStratejisi
+KolayStrateji
+OrtaStrateji
+
+Diğer:
+OyunYonetici
+VeriOkuyucu
+MacIstatistik
+
+---
+
+## DOSYA OKUMA
+
+Dosya:
+sporcular.txt veya .csv
+
+Alanlar:
+
+* tur
+* ad
+* takim
+* özellikler
+* dayanıklılık
+* enerji
+* yetenek
+
+Program:
+
+* dosyayı okur
+* nesne oluşturur
+* hata varsa mesaj verir
+
+---
+
+## OYUN AKIŞI
+
+1. Dosya oku
+2. Kartları oluştur
+3. Kart dağıt
+4. Zorluk seç
+5. Tur başlat
+6. Kart seç
+7. Özellik seç
+8. Performans hesapla
+9. Karşılaştır
+10. Güncelle
+11. Level kontrol
+12. İstatistik kaydet
+13. Oyun bitince kazananı belirle
+
+---
+
+## KAZANAN BELİRLEME
+
+1. Toplam puan
+2. Tur sayısı
+3. Seri sayısı
+4. Enerji
+5. yüksek level kart sayısı
+6. özel yetenek wins
+7. beraberlik azlığı
+
+---
+
+## EKSTRA GEREKSİNİMLER
+
+* PyQt arayüz:
+
+  * Kart seçme ekranı
+  * Skor paneli
+  * Enerji/moral göstergesi
+  * Bilgisayar kartlarını göster butonu
+  * Tur sonucu ekranı
+
+* Kod temiz ve yorumlu olmalı
+
+* Her sınıf ayrı dosyada olabilir
+
+* Main dosyası olmalı
+
+---
+
+## SON İSTEK
+
+Bu kurallara %100 uyan:
+
+* Tam çalışan
+* Hatasız
+* Modüler
+* Genişletilebilir
+
+bir Python + PyQt projesi üret.
