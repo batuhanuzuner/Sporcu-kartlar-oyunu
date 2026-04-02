@@ -12,9 +12,18 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt, QPropertyAnimation, QEasingCurve, QThread, pyqtSignal, QTimer
 from PyQt5.QtGui import QColor, QFont, QPalette, QLinearGradient, QPainter, QBrush, QPixmap
 
-# Betik ile ayni klasordeki sporcular.txt dosyasini bul
 BETIK_DIZIN = os.path.dirname(os.path.abspath(__file__))
 SPORCULAR_DOSYA = os.path.join(BETIK_DIZIN, "sporcular.txt")
+RESIMLER_DIZIN = os.path.join(BETIK_DIZIN, "resimler")
+
+def sporcu_resim_yukle(ad, boyut):
+    for uzanti in [".jpg", ".jpeg", ".png"]:
+        yol = os.path.join(RESIMLER_DIZIN, ad + uzanti)
+        if os.path.exists(yol):
+            px = QPixmap(yol)
+            if not px.isNull():
+                return px.scaled(boyut, boyut, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+    return None
 
 class OzelYetenek(ABC):
     def performans_bonusu(self, kart, temel_puan, rakip_kart=None, oyun=None):
@@ -520,18 +529,16 @@ def tur_puani_hesapla(kart, sonuc_tipi, seri, oyun=None):
 
     if sonuc_tipi != "berabere":
         if kart is not None and kart.enerji < 20:
-            puan += 5  # Dusuk enerji ile kazanma bonusu
+            puan += 5
 
         if kart is not None and getattr(kart, "seviye_atladi_bu_tur", False):
-            puan += 5  # Level up sonrasi ilk win bonusu
+            puan += 5
 
-        # Seri bonuslari
         if seri >= 5:
             puan += 20
         elif seri >= 3:
             puan += 10
 
-        # Clutch Player kazanma bonusu (+5 puan)
         if kart is not None and isinstance(kart.ozel_yetenek, ClutchPlayer) and kart.kartKullanildiMi:
             puan += 5
 
@@ -655,7 +662,6 @@ class KolayStrateji(KartSecmeStratejisi):
     def kartSec(self, kartlar, oyunDurumu=None):
         if not kartlar:
             return None
-        # Kolay: %60 rastgele, %40 en zayıf kart
         if random.random() < 0.6:
             return random.choice(kartlar)
         return min(kartlar, key=lambda k: ortalama_performans_hesapla(k))
@@ -878,7 +884,6 @@ class OyunYonetici:
         return self.tur_sirasi[self.tur_sayaci % 3]
 
     def oyun_bitti_mi(self):
-        # Herhangi bir branşta iki taraftan birinin kartı kalmadıysa oyun biter
         for brans in ["Futbol", "Basketbol", "Voleybol"]:
             k_var = any(k.enerji > 0 for k in self.kullanici.kartListesi if k.brans == brans)
             b_var = any(k.enerji > 0 for k in self.bilgisayar.kartListesi if k.brans == brans)
@@ -915,9 +920,7 @@ class OyunYonetici:
 
         for brans in gerekli_branslar:
             b_list = branslar[brans]
-            # Performansa göre sırala, güçlü-zayıf dengeli dağıt
             b_list.sort(key=lambda k: ortalama_performans_hesapla(k), reverse=True)
-            # 1.,3.,5.,7. → kullanıcı | 2.,4.,6.,8. → bilgisayar (dengeli dağıtım)
             for i, kart in enumerate(b_list[:8]):
                 if i % 2 == 0:
                     self.kullanici.kart_ekle(kart)
@@ -928,10 +931,6 @@ class OyunYonetici:
         return True
 
     def tur_oyna(self, secilen_kart, secilen_ozellik_no=None):
-        """
-        secilen_kart: Kullanicinin sectigi kart nesnesi
-        secilen_ozellik_no: 1, 2 veya 3 (None ise rastgele secilir)
-        """
         if self.oyun_bitti_mi():
             self.sonuc_metni = "Oyun zaten bitti."
             return False
@@ -999,7 +998,6 @@ class OyunYonetici:
         k_kart.kullanim += 1
         b_kart.kullanim += 1
 
-        # Ozellik secimi: kullanici sectiyse onu kullan, yoksa rastgele
         if secilen_ozellik_no in [1, 2, 3]:
             oz_no = secilen_ozellik_no
         else:
@@ -1196,9 +1194,6 @@ def seviye_yildiz(seviye):
 
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# YARDIMCI FONKSİYONLAR
-# ─────────────────────────────────────────────────────────────────────────────
 def brans_rengi(brans):
     if brans == "Futbol":    return "#16a34a", "#15803d"
     if brans == "Basketbol": return "#ea580c", "#c2410c"
@@ -1215,9 +1210,6 @@ def seviye_yildiz(seviye):
     return "★" * seviye + "☆" * (3 - seviye)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# KART WİDGET  –  esnek genişlik, pencere boyutuna göre sığar
-# ─────────────────────────────────────────────────────────────────────────────
 class KartWidget(QFrame):
     def __init__(self, kart, tiklama_fn=None, gizli=False, secili=False, secilebilir=True):
         super().__init__()
@@ -1275,7 +1267,6 @@ class KartWidget(QFrame):
         r1, r2 = brans_rengi(kart.brans)
         oz1, oz2, oz3 = self._oz_adlari()
 
-        # Border & arka plan
         if self.secili:
             border = "2px solid #fbbf24"
             bg = "#1a1500"
@@ -1291,7 +1282,6 @@ class KartWidget(QFrame):
 
         self.setStyleSheet(f"KartWidget{{background:{bg};border:{border};border-radius:14px;}}")
 
-        # HEADER
         hdr = QWidget()
         hdr.setFixedHeight(72)
         if kart.enerji <= 0:
@@ -1303,13 +1293,17 @@ class KartWidget(QFrame):
         hl.setContentsMargins(8, 6, 8, 6)
         hl.setSpacing(6)
 
-        # Avatar
         self.av = QLabel()
         self.av.setFixedSize(46, 46)
-        self.av.setText(kart.ad[0].upper())
         self.av.setAlignment(Qt.AlignCenter)
         av_col = "#9ca3af" if kart.enerji <= 0 else "white"
         self.av.setStyleSheet(f"background:rgba(0,0,0,0.25);border-radius:23px;color:{av_col};font-size:20px;font-weight:bold;border:2px solid rgba(255,255,255,0.2);")
+        px = sporcu_resim_yukle(kart.ad, 46)
+        if px:
+            self.av.setPixmap(px)
+            self.av.setStyleSheet("border-radius:23px;background:transparent;")
+        else:
+            self.av.setText(kart.ad[0].upper())
 
         sag = QVBoxLayout()
         sag.setSpacing(2)
@@ -1324,17 +1318,14 @@ class KartWidget(QFrame):
         hl.addLayout(sag)
         lay.addWidget(hdr)
 
-        # BODY
         body = QWidget()
         body.setStyleSheet("background:transparent;")
         bl = QVBoxLayout(body)
         bl.setContentsMargins(8, 6, 8, 7)
         bl.setSpacing(5)
 
-        # Takım
         bl.addWidget(self._lbl(f"🏟  {kart.takim}", "color:#475569;font-size:10px;background:transparent;"))
 
-        # Enerji bar
         ep = int(kart.enerji / kart.maxEnerji * 100) if kart.maxEnerji else 0
         ec = "#22c55e" if ep > 60 else ("#f59e0b" if ep > 30 else "#ef4444")
         enerji_row = QHBoxLayout(); enerji_row.setSpacing(4)
@@ -1353,18 +1344,15 @@ class KartWidget(QFrame):
         """)
         bl.addWidget(pb)
 
-        # Durum badge
         if kart.enerji <= 0:
             bl.addWidget(self._badge("💀  OYUN DIŞI", "#1a0a0a", "#6b7280"))
         elif kart.enerji < 20:
             bl.addWidget(self._badge("🔴  KRİTİK ENERJİ", "#2d0a0a", "#f87171"))
 
-        # Ayırıcı
         sep = QFrame(); sep.setFrameShape(QFrame.HLine)
         sep.setStyleSheet("background:#0f2040;max-height:1px;")
         bl.addWidget(sep)
 
-        # 3 özellik grid
         g = QGridLayout(); g.setSpacing(4)
         for i, (ad, val) in enumerate([(oz1, kart.ozellik1),(oz2, kart.ozellik2),(oz3, kart.ozellik3)]):
             f = QFrame()
@@ -1385,7 +1373,6 @@ class KartWidget(QFrame):
 
         lay.addWidget(body)
 
-    # ── yardımcılar ──
     def _lbl(self, txt, style="", align=None, wrap=False):
         l = QLabel(txt)
         if style: l.setStyleSheet(style)
@@ -1411,9 +1398,6 @@ class KartWidget(QFrame):
             self.tiklama_fn(self.kart)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# TUR GEÇMİŞİ – görsel mini kart
-# ─────────────────────────────────────────────────────────────────────────────
 class TurKayitWidget(QFrame):
     def __init__(self, kayit):
         super().__init__()
@@ -1447,7 +1431,6 @@ class TurKayitWidget(QFrame):
         else:
             badge_bg, badge_fg, badge_txt = "#0a0f1e", "#475569", sonuc
 
-        # Üst satır
         ust = QHBoxLayout(); ust.setSpacing(4)
         ust.addWidget(self._lbl(f"#{tur_no}", "color:#1e3a5f;font-size:9px;font-weight:bold;"))
         ust.addWidget(self._lbl(f"{brans_ikonu(brans)} {brans}", f"color:{r1};font-size:9px;font-weight:bold;"))
@@ -1458,7 +1441,6 @@ class TurKayitWidget(QFrame):
         ust.addWidget(badge)
         lay.addLayout(ust)
 
-        # Alt satır
         alt = QHBoxLayout(); alt.setSpacing(4)
         k_lbl = self._lbl(f"👤 {k_ad}  ({k_puan})", "color:#cbd5e1;font-size:9px;")
         k_lbl.setWordWrap(True)
@@ -1478,9 +1460,6 @@ class TurKayitWidget(QFrame):
         return l
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# KART DETAY PANELİ – görsel, büyük
-# ─────────────────────────────────────────────────────────────────────────────
 class KartDetayPanel(QWidget):
     def __init__(self):
         super().__init__()
@@ -1511,7 +1490,6 @@ class KartDetayPanel(QWidget):
         r1, r2 = brans_rengi(kart.brans)
         oz1, oz2, oz3 = self._oz_adlari(kart)
 
-        # ── Header ──
         hdr = QWidget()
         hdr.setFixedHeight(86)
         hdr_bg = f"qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {r1},stop:0.7 {r1}bb,stop:1 {r2})"
@@ -1522,6 +1500,11 @@ class KartDetayPanel(QWidget):
         self.av.setFixedSize(60, 60)
         self.av.setAlignment(Qt.AlignCenter)
         self.av.setStyleSheet("background:rgba(0,0,0,0.25);border-radius:30px;color:white;font-size:24px;font-weight:bold;border:2px solid rgba(255,255,255,0.25);")
+        px = sporcu_resim_yukle(kart.ad, 60)
+        if px:
+            self.av.setPixmap(px)
+            self.av.setText("")
+            self.av.setStyleSheet("border-radius:30px;background:transparent;")
 
         sag = QVBoxLayout(); sag.setSpacing(2)
         sag.addWidget(self._lbl(kart.ad, "color:white;font-size:14px;font-weight:bold;"))
@@ -1531,7 +1514,6 @@ class KartDetayPanel(QWidget):
         hl.addLayout(sag)
         self._lay.addWidget(hdr)
 
-        # ── Enerji bar ──
         ep = int(kart.enerji / kart.maxEnerji * 100) if kart.maxEnerji else 0
         ec = "#22c55e" if ep > 60 else ("#f59e0b" if ep > 30 else "#ef4444")
         enerji_row = QHBoxLayout()
@@ -1547,7 +1529,6 @@ class KartDetayPanel(QWidget):
         """)
         self._lay.addWidget(pb)
 
-        # ── Stat grid ──
         g = QGridLayout(); g.setSpacing(5)
         stats = [
             ("🛡  Dayanıklılık", kart.dayaniklilik, r1),
@@ -1563,7 +1544,6 @@ class KartDetayPanel(QWidget):
             g.addWidget(f, i//2, i%2)
         self._lay.addLayout(g)
 
-        # ── 3 özellik ──
         sep = QFrame(); sep.setFrameShape(QFrame.HLine)
         sep.setStyleSheet("background:#0f2040;max-height:1px;")
         self._lay.addWidget(sep)
@@ -1576,7 +1556,6 @@ class KartDetayPanel(QWidget):
             og.addWidget(f, 0, i)
         self._lay.addLayout(og)
 
-        # ── Yetenek ──
         yf = QFrame(); yf.setStyleSheet(f"background:#080e1c;border:1px solid {r1}44;border-radius:8px;")
         yl = QHBoxLayout(yf); yl.setContentsMargins(8,6,8,6); yl.setSpacing(8)
         yl.addWidget(self._lbl("✨", "font-size:16px;"))
@@ -1607,9 +1586,6 @@ class KartDetayPanel(QWidget):
         return "Oz1","Oz2","Oz3"
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ANA PENCERE
-# ─────────────────────────────────────────────────────────────────────────────
 class AnaPencere(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -1645,7 +1621,6 @@ class AnaPencere(QMainWindow):
         root.setContentsMargins(0,0,0,0)
         root.setSpacing(0)
 
-        # ── HEADER ──────────────────────────────────────────────────
         hdr = QWidget(); hdr.setFixedHeight(64)
         hdr.setStyleSheet("""
             background:qlineargradient(x1:0,y1:0,x2:1,y2:0,
@@ -1670,7 +1645,6 @@ class AnaPencere(QMainWindow):
             hl.addWidget(w); hl.addSpacing(8)
         root.addWidget(hdr)
 
-        # ── KONTROL BARI ────────────────────────────────────────────
         ctrl = QWidget(); ctrl.setFixedHeight(54)
         ctrl.setStyleSheet("background:#080e1c;border-bottom:1px solid #0f2040;")
         cl = QHBoxLayout(ctrl); cl.setContentsMargins(16,0,16,0); cl.setSpacing(10)
@@ -1711,15 +1685,12 @@ class AnaPencere(QMainWindow):
         cl.addStretch()
         root.addWidget(ctrl)
 
-        # ── ANA İÇERİK ──────────────────────────────────────────────
         body = QWidget(); body.setStyleSheet("background:#060b18;")
         bl = QHBoxLayout(body); bl.setContentsMargins(10,10,10,10); bl.setSpacing(10)
 
-        # Sol: kullanıcı kartları
         self.sol_scroll, self.sol_inner, self.sol_lay = self._kart_panel()
         bl.addWidget(self._panel_wrap("👤  Senin Kartların", self.sol_scroll), 5)
 
-        # Orta: detay + tur geçmişi
         orta = QWidget()
         orta.setFixedWidth(300)
         orta.setStyleSheet("background:#080e1c;border-radius:14px;border:1px solid #0f2040;")
@@ -1752,7 +1723,6 @@ class AnaPencere(QMainWindow):
         ol.addWidget(self.log_scroll, 1)
         bl.addWidget(orta)
 
-        # Sağ: bilgisayar kartları
         self.sag_scroll, self.sag_inner, self.sag_lay = self._kart_panel()
         bl.addWidget(self._panel_wrap("🤖  Bilgisayar Kartları", self.sag_scroll), 5)
 
@@ -1762,7 +1732,6 @@ class AnaPencere(QMainWindow):
         self.btn_tur_oyna.clicked.connect(self.tur_oyna)
         self.btn_goster.clicked.connect(self.goster_gizle)
 
-    # ── YARDIMCILAR ─────────────────────────────────────────────────
     def _lbl(self, txt, style=""):
         l = QLabel(txt)
         if style: l.setStyleSheet(style)
@@ -1830,7 +1799,6 @@ class AnaPencere(QMainWindow):
             if item.widget(): item.widget().deleteLater()
             elif item.layout(): self._layout_temizle(item.layout())
 
-    # ── KART GÖSTER ─────────────────────────────────────────────────
     def kartlari_goster(self):
         self._layout_temizle(self.sol_lay)
         self._layout_temizle(self.sag_lay)
@@ -1844,7 +1812,6 @@ class AnaPencere(QMainWindow):
                 if not grup: continue
                 r1,_ = brans_rengi(brans)
                 lay.addWidget(self._lbl(f"{brans_ikonu(brans)} {brans}", f"color:{r1};font-size:11px;font-weight:bold;padding:2px 2px;"))
-                # Her satıra 2 kart, genişliği eşit böl
                 for i in range(0, len(grup), 2):
                     satir = QHBoxLayout(); satir.setSpacing(6)
                     for k in grup[i:i+2]:
@@ -1866,7 +1833,6 @@ class AnaPencere(QMainWindow):
         else:
             _ekle(self.sag_lay, self.oyun.bilgisayar.kartListesi, None, gizli=True)
 
-    # ── KART SEÇ ────────────────────────────────────────────────────
     def kart_sec(self, kart):
         if self.oyun is None: return
         if kart.enerji <= 0:
@@ -1900,7 +1866,6 @@ class AnaPencere(QMainWindow):
     def _oz_degisti(self, idx):
         self.secilen_ozellik_no = None if idx == 0 else idx
 
-    # ── DURUM GÜNCELLE ──────────────────────────────────────────────
     def durum_guncelle(self):
         if self.oyun is None: return
         bitti = self.oyun.oyun_bitti_mi()
@@ -1913,21 +1878,16 @@ class AnaPencere(QMainWindow):
             self.lbl_secim.setText("Kart seçilmedi")
             self.lbl_secim.setStyleSheet("color:#64748b;font-size:11px;font-style:italic;")
 
-    # ── LOG EKLE ────────────────────────────────────────────────────
     def log_ekle_kayit(self, kayit):
-        """Tur kaydını görsel widget olarak log'a ekle."""
         w = TurKayitWidget(kayit)
-        # stretch'ten önce ekle
         self.log_lay.insertWidget(self.log_lay.count() - 1, w)
         QTimer.singleShot(50, lambda: self.log_scroll.verticalScrollBar().setValue(
             self.log_scroll.verticalScrollBar().maximum()))
 
-    # ── GÖSTER/GİZLE ────────────────────────────────────────────────
     def goster_gizle(self):
         self.bilgisayar_kartlari_gorunur = not self.bilgisayar_kartlari_gorunur
         self.kartlari_goster()
 
-    # ── OYUNU BAŞLAT ────────────────────────────────────────────────
     def oyunu_baslat(self):
         self.oyun = OyunYonetici()
         self.secilen_kart = None
@@ -1946,7 +1906,6 @@ class AnaPencere(QMainWindow):
         self.lbl_secim.setText("Kart seçilmedi")
         self.lbl_secim.setStyleSheet("color:#64748b;font-size:11px;font-style:italic;")
 
-        # Log temizle
         self._layout_temizle(self.log_lay)
         self.log_lay.addStretch()
 
@@ -1954,13 +1913,11 @@ class AnaPencere(QMainWindow):
         self.durum_guncelle()
         self.kartlari_goster()
 
-    # ── TUR OYNA ────────────────────────────────────────────────────
     def tur_oyna(self):
         if self.oyun is None: return
 
         basarili = self.oyun.tur_oyna(self.secilen_kart, self.secilen_ozellik_no)
 
-        # Son kaydı log'a ekle
         if self.oyun.istatistik.tur_kayitlari:
             self.log_ekle_kayit(self.oyun.istatistik.tur_kayitlari[-1])
 
@@ -1971,7 +1928,6 @@ class AnaPencere(QMainWindow):
         self.cmb_ozellik.setItemText(1,"Özellik 1"); self.cmb_ozellik.setItemText(2,"Özellik 2"); self.cmb_ozellik.setItemText(3,"Özellik 3")
 
         if not basarili:
-            # Hata mesajını detay panelde göster
             self.detay_panel._temizle()
             lbl = QLabel(self.oyun.sonuc_metni)
             lbl.setWordWrap(True)
@@ -1982,7 +1938,6 @@ class AnaPencere(QMainWindow):
             self.kartlari_goster()
             return
 
-        # Tur sonucunu detay panelde göster
         self.detay_panel._temizle()
         sonuc_lbl = QLabel(self.oyun.sonuc_metni)
         sonuc_lbl.setWordWrap(True)
